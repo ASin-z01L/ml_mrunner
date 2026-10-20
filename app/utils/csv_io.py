@@ -1,0 +1,41 @@
+import csv
+from typing import Iterator
+from app.core.schemas.prediction import PredictionResult
+
+
+def read_batches(file_path: str, batch_size: int = 1000) -> Iterator[list[dict]]:
+    """
+    Reading a batch from a CSV file
+
+    :param file_path:
+    :param batch_size:
+    :return: batch
+    """
+    with open(file_path, 'r') as file:
+        reader = csv.DictReader(file)
+        batch = []
+
+        for row in reader:
+            batch.append(row)
+
+            if len(batch) >= batch_size:
+                yield batch
+                batch = []
+
+        if batch:
+            yield batch
+
+
+def write_batches(batch: list[PredictionResult], file_path: str) -> None:
+    """
+    Writing a batch to a CSV file
+
+    :param batch:
+    :param file_path:
+    :return: None
+    """
+    with open(file_path, 'a') as file:
+        writer = csv.DictWriter(file, fieldnames=['prediction'])
+
+        for item in batch:
+            writer.writerow({"prediction": item.prediction})
