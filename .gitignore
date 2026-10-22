@@ -2,5 +2,11 @@
 /.venv
 /.idea
 /tmp
-/models
-/data_in
+/models/*
+!/models/.gitkeep
+
+/data/in/*
+!/data/in/.gitkeep
+
+/data/out/*
+!/data/out/.gitkeep
