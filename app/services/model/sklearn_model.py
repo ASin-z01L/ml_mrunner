@@ -42,6 +42,9 @@ class SklearnModel(BaseModel):
         :param data:
         :return: model prediction
         """
+        if not data:
+            return []
+
         if self._model is None:
             raise RuntimeError('Model not loaded')
 
