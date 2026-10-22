@@ -6,20 +6,17 @@ from app.core.schemas.prediction import PredictionResult
 
 
 class SklearnModel(BaseModel):
-    __slots__ = ('_model', '_model_type')
+    __slots__ = ('_model', '_problem_type')
 
-    def __init__(self, model_type: str):
-        if model_type not in ('regressor', 'classifier'):
-            raise ValueError('The parameter "model_type" must be set to either "regressor" or "classifier"')
+    def __init__(self, problem_type: str):
+        if problem_type not in ('regressor', 'classifier'):
+            raise ValueError('The parameter "problem_type" must be set to either "regressor" or "classifier"')
 
         self._model = None
-        self._model_type = model_type
-
-    def __str__(self):
-        return self.__repr__()
+        self._problem_type = problem_type
 
     def __repr__(self):
-        return f'{type(self).__name__}(model_type={self._model_type!r})'
+        return f'{type(self).__name__}(problem_type={self._problem_type!r})'
 
     def load(self, data: bytes) -> None:
         """
@@ -54,10 +51,10 @@ class SklearnModel(BaseModel):
         prediction_result = []
 
         for prediction in predictions:
-            if self._model_type == 'regressor':
+            if self._problem_type == 'regressor':
                 prediction = float(prediction)
 
-            elif self._model_type == 'classifier':
+            elif self._problem_type == 'classifier':
                 prediction = str(prediction)
 
             prediction_result.append(PredictionResult(prediction=prediction))
