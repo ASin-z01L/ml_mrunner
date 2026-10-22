@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     model_path: str = ''
     queue_length: int = 0
     log_level: str = ''
+    batch: int = 0
+    problem_type: str = ''
+    base_dir: str = _base_dir.as_posix()
 
     model_config = SettingsConfigDict(
         env_file=_base_dir / '.env',
