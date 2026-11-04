@@ -3,7 +3,9 @@ import uuid
 import logging
 from fastapi import APIRouter, UploadFile, status
 from fastapi.responses import JSONResponse
-from app.dependencies import Settings, QueueLength
+from celery.result import AsyncResult
+from redis.exceptions import ConnectionError as RedisConnectionError
+from app.dependencies import Settings, QueueLength, CeleryApp
 from app.tasks import predict as task_predict
 
 router = APIRouter()
@@ -62,5 +64,38 @@ async def predict(
                 'status': 'ERROR',
                 'task_id': task_id,
                 'detail': str(e)
+            }
+        )
+
+
+@router.get('/result_status/{task_id}')
+def result_status(task_id: str,
+                  celery_app: CeleryApp):
+    try:
+        res = AsyncResult(task_id, app=celery_app)
+
+        if res.failed():
+            error_string = f'{type(res.result).__name__}: {str(res.result)}'
+            logging.error(error_string)
+
+            return JSONResponse(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                content={
+                    'status': 'ERROR',
+                    'task_id': task_id,
+                    'detail': error_string
+                }
+            )
+
+        return {
+            'status': res.status,
+            'task_id': task_id,
+        }
+    except (ConnectionError, RedisConnectionError):
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                'status': 'ERROR',
+                'detail': 'The service is temporarily unavailable'
             }
         )

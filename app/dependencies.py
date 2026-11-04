@@ -3,6 +3,7 @@ from fastapi import Depends
 from functools import lru_cache
 from app.config import Settings
 from app.tasks import celery_app
+from celery import Celery
 import logging
 from redis.exceptions import ConnectionError as RedisConnectionError
 from celery.exceptions import OperationalError
@@ -28,5 +29,10 @@ def get_queue_length() -> int:
         return -1
 
 
+def get_celery_app() -> Celery:
+    return celery_app
+
+
 Settings = Annotated[Settings, Depends(get_settings)]
 QueueLength = Annotated[int, Depends(get_queue_length)]
+CeleryApp = Annotated[Celery, Depends(get_celery_app)]
