@@ -1,5 +1,6 @@
 import csv
-from typing import Iterator
+import aiofiles
+from typing import Iterator, Any, AsyncGenerator
 from app.core.schemas.prediction import PredictionResult
 
 
@@ -39,3 +40,15 @@ def write_batches(batch: list[PredictionResult], file_path: str) -> None:
 
         for item in batch:
             writer.writerow({"prediction": item.prediction})
+
+
+async def file_read_stream(file_path: str) -> AsyncGenerator[bytes, Any]:
+    """
+    Reading a byte chunk from a CSV file
+
+    :param file_path:
+    :return:
+    """
+    async with aiofiles.open(file_path, 'rb') as f:
+        while chunk := await f.read(1024 * 1024):
+            yield chunk

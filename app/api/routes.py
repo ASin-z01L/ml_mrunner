@@ -2,10 +2,11 @@ from pathlib import Path
 import uuid
 import logging
 from fastapi import APIRouter, UploadFile, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from celery.result import AsyncResult
 from redis.exceptions import ConnectionError as RedisConnectionError
 from app.dependencies import Settings, QueueLength, CeleryApp
+from app.utils.csv_io import file_read_stream
 from app.tasks import predict as task_predict
 
 router = APIRouter()
@@ -99,3 +100,36 @@ def result_status(task_id: str,
                 'detail': 'The service is temporarily unavailable'
             }
         )
+
+
+@router.get('/result_download/{task_id}')
+async def result_download(
+        task_id: str,
+        conf: Settings):
+    file_name = f'{task_id}.csv'
+    result_file = Path(conf.base_dir) / 'data' / 'out' / file_name
+
+    if not result_file.exists():
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={
+                'status': 'ERROR',
+                'task_id': task_id,
+                'detail': f'The result file for the task {task_id!r} was not found'
+            }
+        )
+
+    in_data_file = Path(conf.base_dir) / 'data' / 'in' / file_name
+
+    try:
+        in_data_file.unlink()
+    except OSError:
+        logging.warning(f"Failed to delete {in_data_file}")
+
+    return StreamingResponse(
+        file_read_stream(result_file.as_posix()),
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="{file_name}"'
+        }
+    )
