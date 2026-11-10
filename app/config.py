@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     batch: int
     problem_type: str  # regressor | classifier
     base_dir: str = _base_dir.as_posix()
+    redis_broker: str
+    result_ttl: int  # sec
+    celery_pool_type: str  # prefork | single | threads
 
     model_config = SettingsConfigDict(
         env_file=_base_dir / '.env',

@@ -7,7 +7,7 @@ from celery.result import AsyncResult
 from redis.exceptions import ConnectionError as RedisConnectionError
 from app.dependencies import Settings, QueueLength, CeleryApp
 from app.utils.csv_io import file_read_stream
-from app.tasks import predict as task_predict
+from app.tasks import predict_task
 
 router = APIRouter()
 
@@ -37,14 +37,14 @@ async def predict(
 
     task_id = str(uuid.uuid4())
     file_name = f'{task_id}.csv'
-    file_path = Path(conf.base_dir) / 'data' / 'in' / file_name
+    file_data_path = Path(conf.base_dir) / 'data' / 'in' / file_name
 
     try:
-        with open(file_path, 'wb') as f:
+        with open(file_data_path, 'wb') as f:
             while chunk := await file.read(1024 * 1024):
                 f.write(chunk)
 
-        task_predict.apply_async(args=[conf.model_path, file_path.as_posix(), conf.problem_type], task_id=task_id)
+        predict_task.apply_async(args=[task_id, file_data_path.as_posix()], task_id=task_id)
 
         return {
             'status': 'PENDING',
@@ -55,9 +55,9 @@ async def predict(
         logging.error(str(e))
 
         try:
-            file_path.unlink()
+            file_data_path.unlink()
         except OSError:
-            logging.warning(f"Failed to delete {file_path}")
+            logging.warning(f"Failed to delete {file_data_path}")
 
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
