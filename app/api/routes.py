@@ -92,7 +92,9 @@ def result_status(task_id: str,
             'status': res.status,
             'task_id': task_id,
         }
-    except (ConnectionError, RedisConnectionError):
+    except (ConnectionError, RedisConnectionError) as e:
+        logging.critical(str(e))
+
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
