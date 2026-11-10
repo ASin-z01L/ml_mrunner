@@ -6,11 +6,11 @@ class Settings(BaseSettings):
     _app_dir: Path = Path(__file__).resolve().parent
     _base_dir: Path = _app_dir.parent
 
-    model_path: str = ''
-    queue_length: int = 0
-    log_level: str = ''
-    batch: int = 0
-    problem_type: str = ''
+    model_path: str
+    queue_length: int
+    log_level: str
+    batch: int
+    problem_type: str  # regressor | classifier
     base_dir: str = _base_dir.as_posix()
 
     model_config = SettingsConfigDict(
@@ -19,4 +19,4 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+settings = Settings()  # type: ignore[call-arg]
