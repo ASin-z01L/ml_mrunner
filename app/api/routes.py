@@ -135,3 +135,8 @@ async def result_download(
             "Content-Disposition": f'attachment; filename="{file_name}"'
         }
     )
+
+
+@router.get('/health')
+def health():
+    return {'status': 'ok'}
