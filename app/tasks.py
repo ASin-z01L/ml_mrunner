@@ -11,7 +11,11 @@ celery_app = Celery(
     'app.tasks',
     broker=conf.redis_broker,
     backend=conf.redis_broker,
-    result_expires=conf.result_ttl
+)
+
+celery_app.conf.update(
+    result_expires=conf.result_ttl,
+    worker_prefetch_multiplier=1,
 )
 
 _ml_model: BaseModel | None = None
