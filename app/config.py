@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     batch: int
     log_level: str
     problem_type: str  # regressor | classifier
-    redis_broker: str
+    redis_broker: str = 'redis://redis:6379/0'
     result_ttl: int  # sec
     celery_pool_type: str  # prefork | single | threads
 
