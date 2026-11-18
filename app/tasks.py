@@ -1,4 +1,3 @@
-from pathlib import Path
 from celery import Celery
 from celery.signals import worker_init, worker_process_init
 import threading
@@ -26,9 +25,11 @@ def _bootstrap_model(**kwargs) -> None:
     global _ml_model
 
     if _ml_model is None:
-        _ml_model = ModelManager.get_object(conf.model_path, conf.problem_type)
+        model_path = (conf.models_dir / conf.model_file).as_posix()
 
-        with open(conf.model_path, 'rb') as f:
+        _ml_model = ModelManager.get_object(model_path, conf.problem_type)
+
+        with open(model_path, 'rb') as f:
             model_byte = f.read()
 
         _ml_model.load(model_byte)
