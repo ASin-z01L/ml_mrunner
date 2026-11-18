@@ -42,15 +42,15 @@ elif conf.celery_pool_type == 'threads':
 
 
 @celery_app.task(name='tasks.predict_task')
-def predict_task(task_id: str, file_data_path: str, **kwargs) -> None:
+def predict_task(task_id: str, file_in_path: str, **kwargs) -> None:
     if _ml_model is None:
-        raise ValueError(f'The model {conf.model_path!r} is not loaded')
+        raise ValueError(f'The model {conf.model_file!r} is not loaded')
 
-    result_file_name = f'{task_id}.csv'
-    result_file_path = (Path(conf.base_dir) / 'data' / 'out' / result_file_name).as_posix()
+    file_name = f'{task_id}.csv'
+    file_out_path = (conf.data_out_dir / file_name).as_posix()
 
-    for batch in io.read_batches(file_data_path):
+    for batch in io.read_batches(file_in_path):  # FileNotFoundError: [Errno 2] No such file or directory: '/ml-mrunner/data/in/da08b845-b937-4b51-86f7-deeabbd4ffc7.csv'
         with _with_lock:
             res = _ml_model.predict(batch)
 
-        io.write_batches(res, result_file_path)
+        io.write_batches(res, file_out_path)

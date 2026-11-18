@@ -1,4 +1,3 @@
-from pathlib import Path
 import uuid
 import logging
 from fastapi import APIRouter, UploadFile, status
@@ -37,14 +36,14 @@ async def predict(
 
     task_id = str(uuid.uuid4())
     file_name = f'{task_id}.csv'
-    file_data_path = Path(conf.base_dir) / 'data' / 'in' / file_name
+    file_in_path = conf.data_in_dir / file_name
 
     try:
-        with open(file_data_path, 'wb') as f:
+        with open(file_in_path, 'wb') as f:
             while chunk := await file.read(1024 * 1024):
                 f.write(chunk)
 
-        predict_task.apply_async(args=[task_id, file_data_path.as_posix()], task_id=task_id)
+        predict_task.apply_async(args=[task_id, file_in_path.as_posix()], task_id=task_id)
 
         return {
             'status': 'PENDING',
@@ -55,9 +54,9 @@ async def predict(
         logging.error(str(e))
 
         try:
-            file_data_path.unlink()
+            file_in_path.unlink()
         except OSError:
-            logging.warning(f"Failed to delete {file_data_path}")
+            logging.warning(f"Failed to delete {file_in_path}")
 
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -109,9 +108,9 @@ async def result_download(
         task_id: str,
         conf: Settings):
     file_name = f'{task_id}.csv'
-    result_file = Path(conf.base_dir) / 'data' / 'out' / file_name
+    file_out_path = conf.data_out_dir / file_name
 
-    if not result_file.exists():
+    if not file_out_path.exists():
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
             content={
@@ -121,15 +120,15 @@ async def result_download(
             }
         )
 
-    in_data_file = Path(conf.base_dir) / 'data' / 'in' / file_name
+    file_in_path = conf.data_in_dir / file_name
 
     try:
-        in_data_file.unlink()
+        file_in_path.unlink()
     except OSError:
-        logging.warning(f"Failed to delete {in_data_file}")
+        logging.warning(f"Failed to delete {file_in_path}")
 
     return StreamingResponse(
-        file_read_stream(result_file.as_posix()),
+        file_read_stream(file_out_path.as_posix()),
         media_type="application/octet-stream",
         headers={
             "Content-Disposition": f'attachment; filename="{file_name}"'

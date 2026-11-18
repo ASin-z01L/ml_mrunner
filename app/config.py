@@ -6,12 +6,15 @@ class Settings(BaseSettings):
     _app_dir: Path = Path(__file__).resolve().parent
     _base_dir: Path = _app_dir.parent
 
-    model_path: str
+    base_dir: Path = _base_dir
+    data_in_dir: Path = _base_dir / 'data' / 'in'
+    data_out_dir: Path = _base_dir / 'data' / 'out'
+    models_dir: Path = _base_dir / 'models'
+    model_file: str
     queue_length: int
-    log_level: str
     batch: int
+    log_level: str
     problem_type: str  # regressor | classifier
-    base_dir: str = _base_dir.as_posix()
     redis_broker: str
     result_ttl: int  # sec
     celery_pool_type: str  # prefork | single | threads
