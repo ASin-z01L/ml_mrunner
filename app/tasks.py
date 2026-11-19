@@ -1,7 +1,10 @@
 from celery import Celery
 from celery.signals import worker_init, worker_process_init
 import threading
+import logging
+from pathlib import Path
 from app.config import settings as conf
+import time
 from app.utils import csv_io as io
 from app.core.contracts.model import BaseModel
 from app.services.model.model_manager import ModelManager
@@ -11,6 +14,20 @@ celery_app = Celery(
     broker=conf.redis_broker,
     backend=conf.redis_broker,
 )
+
+# Set schedule tasks
+celery_app.conf.beat_schedule = {
+    'clear_old_data_out': {
+        'task': 'tasks.old_data_clear_task',
+        'schedule': 60 * 60,
+        'args': (conf.data_out_dir.as_posix(),),
+    },
+    'clear_old_data_in': {
+        'task': 'tasks.old_data_clear_task',
+        'schedule': 60 * 60,
+        'args': (conf.data_in_dir.as_posix(),),
+    },
+}
 
 celery_app.conf.update(
     result_expires=conf.result_ttl,
@@ -35,6 +52,7 @@ def _bootstrap_model(**kwargs) -> None:
         _ml_model.load(model_byte)
 
 
+# Set signals
 if conf.celery_pool_type in ('prefork', 'single'):
     worker_process_init.connect(_bootstrap_model)
 
@@ -42,6 +60,7 @@ elif conf.celery_pool_type == 'threads':
     worker_init.connect(_bootstrap_model)
 
 
+# Tasks
 @celery_app.task(name='tasks.predict_task')
 def predict_task(task_id: str, file_in_path: str, **kwargs) -> None:
     if _ml_model is None:
@@ -50,8 +69,26 @@ def predict_task(task_id: str, file_in_path: str, **kwargs) -> None:
     file_name = f'{task_id}.csv'
     file_out_path = (conf.data_out_dir / file_name).as_posix()
 
-    for batch in io.read_batches(file_in_path):  # FileNotFoundError: [Errno 2] No such file or directory: '/ml-mrunner/data/in/da08b845-b937-4b51-86f7-deeabbd4ffc7.csv'
+    for batch in io.read_batches(file_in_path):
         with _with_lock:
             res = _ml_model.predict(batch)
 
         io.write_batches(res, file_out_path)
+
+
+@celery_app.task(name='tasks.old_data_clear_task')
+def old_data_clear_task(dir_for_clear: str) -> None:
+    now = time.time()
+
+    for file in Path(dir_for_clear).iterdir():
+        try:
+            if file.is_dir() or file.name == '.gitkeep':
+                continue
+
+            file_age = now - file.stat().st_mtime
+
+            if file_age > conf.result_ttl:
+                file.unlink()
+
+        except OSError as e:
+            logging.warning(f'Failed to process {file.name}: {str(e)}')
