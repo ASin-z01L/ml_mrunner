@@ -50,7 +50,7 @@ async def predict(
             'task_id': task_id,
         }
 
-    except (ValueError, RuntimeError, AttributeError, OSError) as e:
+    except (ValueError, RuntimeError, OSError) as e:
         logging.error(str(e))
 
         try:

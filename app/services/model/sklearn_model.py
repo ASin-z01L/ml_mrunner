@@ -1,65 +1,55 @@
+from typing import Any
 import joblib
+import pickle
 import io
 import pandas as pd
 from app.core.contracts.model import BaseModel
-from app.core.schemas.prediction import PredictionResult
+from app.core.schemas.io import PredictionResult, ModelMetadata
 
 
 class SklearnModel(BaseModel):
-    __slots__ = ('_model', '_problem_type')
-
-    def __init__(self, problem_type: str):
-        if problem_type not in ('regressor', 'classifier'):
-            raise ValueError('The parameter "problem_type" must be set to either "regressor" or "classifier"')
-
-        self._model = None
-        self._problem_type = problem_type
+    __slots__ = ()
 
     def __repr__(self):
-        return f'{type(self).__name__}(problem_type={self._problem_type!r})'
+        return f'{type(self).__name__}(metadata={self._metadata!r})'
 
-    def load(self, data: bytes) -> None:
-        """
-        Loads the model
+    @staticmethod
+    def _deserialize(raw_bytes: bytes, metadata: ModelMetadata) -> Any:
+        try:
 
-        :param data:
-        :return: None
-        """
-        if self._model is not None:
-            return
+            model = joblib.load(io.BytesIO(raw_bytes))
 
-        model = joblib.load(io.BytesIO(data))
+        except (ValueError, EOFError, pickle.UnpicklingError) as e:
+            raise ValueError(
+                f'Error deserialize model {metadata.source!r}'
+            ) from e
 
         if not hasattr(model, 'predict'):
-            raise AttributeError('The model does not have a "predict" method')
+            raise ValueError(f'The model {metadata.source!r} does not have a "predict" method')
 
-        self._model = model
+        return model
 
     def predict(self, data: list[dict]) -> list[PredictionResult]:
         """
         Executes the model's predict method
 
-        :param data:
-        :return: model prediction
+        :param data: list[dict]
+        :return: list[PredictionResult], model prediction
         """
         if not data:
             return []
 
-        if self._model is None:
-            raise RuntimeError('Model not loaded')
-
         df_batch = pd.DataFrame(data)
 
         predictions = self._model.predict(df_batch)
-        prediction_result = []
 
-        for prediction in predictions:
-            if self._problem_type == 'regressor':
-                prediction = float(prediction)
+        problem_type = self.metadata.extra.get('problem_type')
 
-            elif self._problem_type == 'classifier':
-                prediction = str(prediction)
+        if problem_type == 'regressor':
+            convert = float
+        elif problem_type == 'classifier':
+            convert = str
+        else:
+            raise ValueError(f"Unknown or missing problem_type: {problem_type!r}")
 
-            prediction_result.append(PredictionResult(prediction=prediction))
-
-        return prediction_result
+        return [PredictionResult(prediction=convert(p)) for p in predictions]

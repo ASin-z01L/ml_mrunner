@@ -5,8 +5,9 @@ import logging
 from pathlib import Path
 from app.config import settings as conf
 import time
-from app.utils import csv_io as io
+from app.utils import csv_io
 from app.core.contracts.model import BaseModel
+from app.core.schemas.io import ModelMetadata
 from app.services.model.model_manager import ModelManager
 
 celery_app = Celery(
@@ -42,14 +43,14 @@ def _bootstrap_model(**kwargs) -> None:
     global _ml_model
 
     if _ml_model is None:
-        model_path = (conf.models_dir / conf.model_file).as_posix()
-
-        _ml_model = ModelManager.get_object(model_path, conf.problem_type)
+        model_path = (conf.models_dir / conf.model_file)
 
         with open(model_path, 'rb') as f:
-            model_byte = f.read()
+            raw_bytes = f.read()
 
-        _ml_model.load(model_byte)
+        metadata = ModelMetadata(source=model_path.name, extra={'problem_type': conf.problem_type})
+
+        _ml_model = ModelManager.get_instance(raw_bytes, metadata)
 
 
 # Set signals
@@ -63,21 +64,35 @@ elif conf.celery_pool_type == 'threads':
 # Tasks
 @celery_app.task(name='tasks.predict_task')
 def predict_task(task_id: str, file_in_path: str, **kwargs) -> None:
+    """
+    Executes model inference
+
+    :param task_id: str
+    :param file_in_path: str
+    :param kwargs: dict
+    :return: None
+    """
     if _ml_model is None:
         raise ValueError(f'The model {conf.model_file!r} is not loaded')
 
     file_name = f'{task_id}.csv'
     file_out_path = (conf.data_out_dir / file_name).as_posix()
 
-    for batch in io.read_batches(file_in_path):
+    for batch in csv_io.read_batches(file_in_path):
         with _with_lock:
             res = _ml_model.predict(batch)
 
-        io.write_batches(res, file_out_path)
+        csv_io.write_batches(res, file_out_path)
 
 
 @celery_app.task(name='tasks.old_data_clear_task')
 def old_data_clear_task(dir_for_clear: str) -> None:
+    """
+    Removes expired TTL data files on a schedule
+
+    :param dir_for_clear: str
+    :return: None
+    """
     now = time.time()
 
     for file in Path(dir_for_clear).iterdir():
