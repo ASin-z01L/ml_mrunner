@@ -14,7 +14,7 @@ dependencies = [
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
     "python-multipart>=0.0.32",
-    "redis>=8.1.0",
+    "redis>=7.0,<8.0", # Kombu/Celery 5.7.0 is not supported Redis version newer 8.0
     "scikit-learn>=1.9.1",
     "uvicorn>=0.54.0",
     "uvloop>=0.23.0",
@@ -24,3 +24,8 @@ dependencies = [
 dev = [
     "celery-types>=0.26.0",
 ]
+
+#  added due to "packaging" package issues
+[[tool.uv.dependency-metadata]]
+name = "kombu"
+requires-dist = ["packaging", "amqp", "vine", "tzdata"]
