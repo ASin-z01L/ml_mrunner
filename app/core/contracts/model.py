@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from app.core.schemas.io import PredictionResult, ModelMetadata
+from app.core.schemas.io import ModelMetadata
 from typing import Self, Any
 
 
@@ -43,11 +43,11 @@ class BaseModel(ABC):
         ...
 
     @abstractmethod
-    def predict(self, data: list[dict]) -> list[PredictionResult]:
+    def predict(self, data: list[dict]) -> tuple[Any, ...]:
         """
         Executes the model's inference method
 
         :param data: list[dict]
-        :return: list[PredictionResult]
+        :return: tuple[Any, ...], model prediction raw result
         """
         ...

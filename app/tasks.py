@@ -7,7 +7,7 @@ from app.config import settings as conf
 import time
 from app.utils import csv_io
 from app.core.contracts.model import BaseModel
-from app.core.schemas.io import ModelMetadata
+from app.core.schemas.io import ModelMetadata, PredictionResult
 from app.services.model.model_manager import ModelManager
 
 celery_app = Celery(
@@ -48,7 +48,7 @@ def _bootstrap_model(**kwargs) -> None:
         with open(model_path, 'rb') as f:
             raw_bytes = f.read()
 
-        metadata = ModelMetadata(source=model_path.name, extra={'problem_type': conf.problem_type})
+        metadata = ModelMetadata(source=model_path.name)
 
         _ml_model = ModelManager.get_instance(raw_bytes, metadata)
 
@@ -77,12 +77,17 @@ def predict_task(task_id: str, file_in_path: str, **kwargs) -> None:
 
     file_name = f'{task_id}.csv'
     file_out_path = (conf.data_out_dir / file_name).as_posix()
+    first_batch = True
 
     for batch in csv_io.read_batches(file_in_path):
         with _with_lock:
-            res = _ml_model.predict(batch)
+            raw_result = _ml_model.predict(batch)
 
-        csv_io.write_batches(res, file_out_path)
+        df = PredictionResult(raw_result=raw_result).to_dataframe()
+
+        df.to_csv(file_out_path, mode='w' if first_batch else 'a', index=False, header=False)
+
+        first_batch = False
 
 
 @celery_app.task(name='tasks.old_data_clear_task')

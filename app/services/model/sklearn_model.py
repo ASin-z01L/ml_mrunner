@@ -4,7 +4,7 @@ import pickle
 import io
 import pandas as pd
 from app.core.contracts.model import BaseModel
-from app.core.schemas.io import PredictionResult, ModelMetadata
+from app.core.schemas.io import ModelMetadata
 
 
 class SklearnModel(BaseModel):
@@ -29,27 +29,18 @@ class SklearnModel(BaseModel):
 
         return model
 
-    def predict(self, data: list[dict]) -> list[PredictionResult]:
+    def predict(self, data: list[dict]) -> tuple[Any, ...]:
         """
         Executes the model's predict method
 
         :param data: list[dict]
-        :return: list[PredictionResult], model prediction
+        :return: tuple[Any, ...], model prediction raw result
         """
         if not data:
-            return []
+            return tuple()
 
         df_batch = pd.DataFrame(data)
 
         predictions = self._model.predict(df_batch)
 
-        problem_type = self.metadata.extra.get('problem_type')
-
-        if problem_type == 'regressor':
-            convert = float
-        elif problem_type == 'classifier':
-            convert = str
-        else:
-            raise ValueError(f"Unknown or missing problem_type: {problem_type!r}")
-
-        return [PredictionResult(prediction=convert(p)) for p in predictions]
+        return tuple(predictions)
