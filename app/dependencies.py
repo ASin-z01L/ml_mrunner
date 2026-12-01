@@ -4,7 +4,6 @@ from functools import lru_cache
 from app.config import Settings
 from app.tasks import celery_app
 from celery import Celery
-import logging
 from redis.exceptions import ConnectionError as RedisConnectionError
 from celery.exceptions import OperationalError
 
@@ -25,7 +24,6 @@ def get_queue_length() -> int:
             return channel.client.llen('celery')
 
     except (ConnectionError, RedisConnectionError, OperationalError):
-        logging.critical('The service is temporarily unavailable')
         return -1
 
 
@@ -33,6 +31,14 @@ def get_celery_app() -> Celery:
     return celery_app
 
 
+def check_satellite_alive() -> bool:
+    try:
+        return bool(celery_app.control.inspect(timeout=3).ping())
+    except (ConnectionError, RedisConnectionError, OperationalError):
+        return False
+
+
 Settings = Annotated[Settings, Depends(get_settings)]
 QueueLength = Annotated[int, Depends(get_queue_length)]
 CeleryApp = Annotated[Celery, Depends(get_celery_app)]
+SatelliteAlive = Annotated[bool, Depends(check_satellite_alive)]

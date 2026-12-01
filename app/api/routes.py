@@ -4,7 +4,7 @@ from fastapi import APIRouter, UploadFile, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from celery.result import AsyncResult
 from redis.exceptions import ConnectionError as RedisConnectionError
-from app.dependencies import Settings, QueueLength, CeleryApp
+from app.dependencies import Settings, QueueLength, CeleryApp, SatelliteAlive
 from app.utils.csv_io import file_read_stream
 from app.tasks import predict_task
 
@@ -15,8 +15,12 @@ router = APIRouter()
 async def predict(
         file: UploadFile,
         conf: Settings,
-        queue_length: QueueLength):
-    if queue_length == -1:
+        queue_length: QueueLength,
+        satellite_alive: SatelliteAlive):
+    if queue_length == -1 or not satellite_alive:
+        reason = 'Redis' if queue_length == -1 else 'Celery workers'
+        logging.critical(f'Service dependency unavailable: {reason}')
+
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
