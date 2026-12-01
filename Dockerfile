@@ -16,7 +16,7 @@ FROM python:3.14-slim
 
 RUN groupadd -g 1000 ml-group && \
     useradd -u 1000 -g ml-group -m -s /bin/bash ml-user && \
-    mkdir -p /ml-mrunner/data/in /ml-mrunner/data/out /ml-mrunner/models && \
+    mkdir -p /ml-mrunner/data/in /ml-mrunner/data/out /ml-mrunner/data/models && \
     chown -R ml-user:ml-group /ml-mrunner
 
 WORKDIR /ml-mrunner

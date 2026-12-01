@@ -6,7 +6,6 @@ x-app-common: &app-common
         - .env
     volumes:
         - ./data:/ml-mrunner/data
-        - ./models:/ml-mrunner/models
     depends_on:
         redis:
             condition: service_healthy

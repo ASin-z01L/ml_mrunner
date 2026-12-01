@@ -7,9 +7,10 @@ class Settings(BaseSettings):
     _base_dir: Path = _app_dir.parent
 
     base_dir: Path = _base_dir
-    data_in_dir: Path = _base_dir / 'data' / 'in'
-    data_out_dir: Path = _base_dir / 'data' / 'out'
-    models_dir: Path = _base_dir / 'models'
+    storage_root: str = 'data'
+    data_in_dir: Path = _base_dir / storage_root / 'in'
+    data_out_dir: Path = _base_dir / storage_root / 'out'
+    models_dir: Path = _base_dir / storage_root / 'models'
     model_file: str
     queue_length: int
     batch: int
