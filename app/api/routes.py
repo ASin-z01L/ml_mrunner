@@ -4,7 +4,7 @@ from fastapi import APIRouter, UploadFile, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from celery.result import AsyncResult
 from redis.exceptions import ConnectionError as RedisConnectionError
-from app.dependencies import Settings, QueueLength, CeleryApp, SatelliteAlive
+from app.dependencies import Settings, QueueLength, CeleryApp, SatelliteAlive, ValidateCSVFile
 from app.utils.csv_io import file_read_stream
 from app.tasks import predict_task
 
@@ -15,8 +15,18 @@ router = APIRouter()
 async def predict(
         file: UploadFile,
         conf: Settings,
+        csv_valid: ValidateCSVFile,
         queue_length: QueueLength,
         satellite_alive: SatelliteAlive):
+    if not csv_valid:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                'status': 'ERROR',
+                'detail': f'Invalid CSV: {file.filename!r}'
+            }
+        )
+
     if queue_length == -1 or not satellite_alive:
         reason = 'Redis' if queue_length == -1 else 'Celery workers'
         logging.critical(f'Service dependency unavailable: {reason}')
