@@ -48,7 +48,10 @@ def _bootstrap_model(**kwargs) -> None:
         with open(model_path, 'rb') as f:
             raw_bytes = f.read()
 
-        metadata = ModelMetadata(source=model_path.name)
+        metadata = ModelMetadata(
+            source=model_path.name,
+            extra={'map_location': conf.map_location}
+        )
 
         _ml_model = ModelManager.get_instance(raw_bytes, metadata)
 

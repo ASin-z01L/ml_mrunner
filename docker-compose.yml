@@ -1,5 +1,8 @@
 x-app-common: &app-common
-    build: .
+    build:
+        context: .
+        args:
+            DEVICE: cpu # 'gpu' if you need to run service on a GPU, default value 'cpu'
     restart: on-failure:3
     working_dir: /ml-mrunner
     env_file:
@@ -9,6 +12,15 @@ x-app-common: &app-common
     depends_on:
         redis:
             condition: service_healthy
+
+#   Uncomment the block below when running on a GPU:
+#    deploy:
+#        resources:
+#            reservations:
+#                devices:
+#                    - driver: nvidia
+#                      count: all # or a specific graphics card index, for example: 1
+#                      capabilities: [ gpu ]
 
 services:
     redis:

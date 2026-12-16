@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     data_out_dir: Path = _base_dir / storage_root / 'out'
     models_dir: Path = _base_dir / storage_root / 'models'
     model_file: str
+    map_location: str  # cpu | cuda[:N]
     queue_length: int
     batch: int
     log_level: str
