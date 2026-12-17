@@ -19,12 +19,12 @@ celery_app = Celery(
 # Set schedule tasks
 celery_app.conf.beat_schedule = {
     'clear_old_data_out': {
-        'task': 'tasks.old_data_clear_task',
+        'task': 'app.tasks.old_data_clear_task',
         'schedule': 60 * 60,
         'args': (conf.data_out_dir.as_posix(),),
     },
     'clear_old_data_in': {
-        'task': 'tasks.old_data_clear_task',
+        'task': 'app.tasks.old_data_clear_task',
         'schedule': 60 * 60,
         'args': (conf.data_in_dir.as_posix(),),
     },
@@ -65,7 +65,7 @@ elif conf.celery_pool_type == 'threads':
 
 
 # Tasks
-@celery_app.task(name='tasks.predict_task')
+@celery_app.task(name='app.tasks.predict_task')
 def predict_task(task_id: str, file_in_path: str, **kwargs) -> None:
     """
     Executes model inference
@@ -93,7 +93,7 @@ def predict_task(task_id: str, file_in_path: str, **kwargs) -> None:
         first_batch = False
 
 
-@celery_app.task(name='tasks.old_data_clear_task')
+@celery_app.task(name='app.tasks.old_data_clear_task')
 def old_data_clear_task(dir_for_clear: str) -> None:
     """
     Removes expired TTL data files on a schedule
