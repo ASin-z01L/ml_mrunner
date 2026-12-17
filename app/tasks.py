@@ -57,7 +57,7 @@ def _bootstrap_model(**kwargs) -> None:
 
 
 # Set signals
-if conf.celery_pool_type in ('prefork', 'single'):
+if conf.celery_pool_type in ('solo', 'prefork'):
     worker_process_init.connect(_bootstrap_model)
 
 elif conf.celery_pool_type == 'threads':
